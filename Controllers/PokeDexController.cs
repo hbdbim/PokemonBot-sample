@@ -1,11 +1,8 @@
-﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
+using PokemonBot_sample.Models;
+using PokemonBot_sample.Services;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace PokemonBot_sample.Controllers
@@ -14,108 +11,54 @@ namespace PokemonBot_sample.Controllers
     [Route("[controller]")]
     public class PokeDexController : ControllerBase
     {
-        #region Pokemin Hunter
-        private static List<string> _pokeHunters;
-        private List<string> PokeHunters
+        private readonly CommandService _commandService;
+
+        public PokeDexController(CommandService commandService)
         {
-            get
-            {
-                if (_pokeHunters == null)
-                    _pokeHunters = new List<string>();
-                return _pokeHunters;
-            }
-        }
-        #endregion
-
-        #region Wpp Connect Client
-        private static WppConnectClient client;
-        protected WppConnectClient Client
-        {
-            get
-            {
-                if (client == null)
-                    client = new WppConnectClient($"{Request.Scheme}://{Request.Host}/pokedex", "http://localhost:21465/api", "pokedex", "$2b$10$llkjYZaMIPVc8MfuAPLA4OGBEe2lQQBTsCsAZOHLrEljG7NF5j5Jq");
-                return client;
-            }
-
-
-        }
-        #endregion
-
-        #region Wpp Connect Client
-        private static PokemonApiClient pokeclient;
-        protected PokemonApiClient PokeClient
-        {
-            get
-            {
-                if (pokeclient == null)
-                    pokeclient = new PokemonApiClient();
-                return pokeclient;
-            }
-
-
-        }
-        #endregion
-
-        private readonly Random _random = new Random();
-
-        const string MensagemInicial = "Ola! Eu sou o PokeBot 🤖. Sua agenda pokemon";
-        const string MensagemComandos = "Aqui a lista de funções que possuo !" +
-            "\n\nPara ver os dados de um pokemon digite o nome ou o numero do pokemon" +
-            "\npode tambem digitar *aleatorio* que eu escolho um" +
-            "\n\ncaso eu durma me chama (pokemon,bot) que eu acordo rapidinho !";
-
-        string[] c_aleatorio = { "aleatorio", "aleatório" };
-
-
-        const string MesagemFallBack = "Sinto muito, não encontrei seu pokemon, se esta em duvida digite *bot*";
-
-        private readonly ILogger<WeatherForecastController> _logger;
-
-        public PokeDexController(ILogger<WeatherForecastController> logger)
-        {
-            _logger = logger;
+            _commandService = commandService;
         }
 
         [HttpPost]
-        public string Post([FromBody] dynamic jsonbody)
+        public async Task<IActionResult> Post([FromBody] dynamic jsonbody)
         {
             dynamic data = JObject.Parse(jsonbody.ToString());
 
-            //Verifica o evento do webhook
             if (data.@event == "onmessage")
             {
-                string pokeHunter = data.from;
-
-                string comando = ((string)data.body).Split(" ")[0];
-                dynamic result = null;
-
-                if (!PokeHunters.Contains(pokeHunter) || comando.Contains("pokemon", StringComparison.InvariantCultureIgnoreCase)
-                    || comando.Contains("bot", StringComparison.InvariantCultureIgnoreCase)
-                    || comando.Contains("pokebot", StringComparison.InvariantCultureIgnoreCase))
+                var message = new Message
                 {
-                    PokeHunters.Add(pokeHunter);
-                    Client.SendMessage(pokeHunter, MensagemInicial);
-                    Client.SendMessage(pokeHunter, MensagemComandos);
+                    From = data.from,
+                    Body = data.body,
+                    SenderName = data.sender.pushname
+                };
 
-                }
-                else
+                var parts = message.Body.Trim().Split(' ');
+                if (parts.Length > 0 && parts[0].StartsWith(","))
                 {
-                    if (c_aleatorio.Contains(comando.ToLower()))
-                        comando = new Random().Next(800).ToString();
-
-                    result = PokeClient.PokemonInfo(comando);
+                    var command = parts[0].Substring(1);
+                    var args = parts.Skip(1).ToArray();
+                    await _commandService.ExecuteCommand(command, args, message);
                 }
-
-
-                if (result != null && result.HttpResponseMessage.IsSuccessStatusCode)
-                {
-                    Client.SendPokemon(pokeHunter, result);
-                }
-                else
-                    Client.SendMessage(pokeHunter, MesagemFallBack);
             }
-            return MensagemInicial;
+            else if (data.@event == "onparticipantschanged")
+            {
+                // NOTE: The exact event name and payload structure may vary.
+                // This is based on a common pattern.
+                string groupId = data.chat;
+                string action = data.action;
+                string participant = data.participant;
+
+                if (action == "add")
+                {
+                    await _wppConnectService.SendMessage(groupId, $"Welcome to the group, @{participant.Split('@')[0]}!");
+                }
+                else if (action == "remove")
+                {
+                    await _wppConnectService.SendMessage(groupId, $"Goodbye, @{participant.Split('@')[0]}!");
+                }
+            }
+
+            return Ok();
         }
     }
 }

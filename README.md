@@ -1,24 +1,21 @@
-# PokemonBot-sample
+# Uchiha-Madara - A WhatsApp Pokémon Bot
 
-Pequena demonstração de bot de whatsapp implementado com a api wppconect
+This project is a sophisticated Pokémon bot for WhatsApp, built with C# and ASP.NET Core. It allows users to catch, train, and battle Pokémon, manage their inventory, and interact with a rich game world, all within WhatsApp.
 
-API
-https://github.com/wppconnect-team/wppconnect-server
+## Features
 
-Link da live
-https://www.youtube.com/watch?v=Grp4X2WiPaw&t=3210s
+- **Full Pokémon Battles:** Engage in PvE and PvP battles with turn-based logic.
+- **Complete Pokédex:** Access data for hundreds of Pokémon, including stats, moves, and types.
+- **XP and Leveling:** Level up your Pokémon and watch them grow stronger.
+- **Move Learning System:** Your Pokémon can learn new moves as they level up.
+- **Economy:** Earn money, buy items from the mart, and manage your inventory.
+- **User Roles:** Features different permission levels for Owners, Mods, and Users.
+- **And much more!**
 
-Não foi implementado no bot a parte de conexão, entao inicie a sessao no server (pokedex). 
-Se voce utilizar outro nome de sessão ou outra secret key no server o token gerado sera diferente e voce vai precisar 
-alterar na controller o nome da sessao e o token
+## Deployment
 
-```C#
-client = new WppConnectClient($"{Request.Scheme}://{Request.Host}/pokedex", "http://localhost:21465/api",
-                        "pokedex",
-                        "$2b$10$llkjYZaMIPVc8MfuAPLA4OGBEe2lQQBTsCsAZOHLrEljG7NF5j5Jq");
-```
+For detailed instructions on how to set up and run the bot, please see the [DEPLOYMENT.md](DEPLOYMENT.md) file.
 
-Lembre-se de verificar na hora de iniciar a sessao no server se o endereco do webhook esta correto.
-```
-http://localhost:2076/pokedex
-```
+## ⚠️ Disclaimer
+
+This project is provided as-is for educational and entertainment purposes. Automating WhatsApp accounts is against their terms of service and can result in your account being banned. The developers of this project are not responsible for any consequences of using this bot. Use this software at your own risk and always be mindful of the number of messages you send to avoid spamming.
